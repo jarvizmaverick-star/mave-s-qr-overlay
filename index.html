@@ -3,1428 +3,1187 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MAVE'S // QRIS — Minimalist BNW Live Tipping &amp; Overlay Studio</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <title>MAVE'S // QRIS STREAM OVERLAY</title>
   <style>
     :root {
       --bg-void: #050505;
-      --bg-surface: rgba(16, 16, 16, 0.88);
-      --border-hairline: rgba(255, 255, 255, 0.12);
-      --text-primary: #f5f5f5;
-      --text-muted: #9a9a9a;
+      --bg-card: #0c0c0c;
+      --bg-input: #080808;
+      --border-dim: #242424;
+      --border-mid: #3a3a3a;
+      --border-bright: #ffffff;
+      --text-primary: #ffffff;
+      --text-secondary: #a3a3a3;
+      --text-muted: #666666;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
     * {
       box-sizing: border-box;
-    }
-
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: var(--bg-void);
-      background-image:
-        radial-gradient(circle at 18% 0%, rgba(255, 255, 255, 0.06) 0%, transparent 48%),
-        radial-gradient(circle at 85% 95%, rgba(255, 255, 255, 0.045) 0%, transparent 52%),
-        linear-gradient(160deg, #040404 0%, #101010 52%, #050505 100%);
-      background-attachment: fixed;
-      color: var(--text-primary);
       margin: 0;
       padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      background: transparent;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
 
-    body.overlay-mode {
+    body.mode-page {
+      background: var(--bg-void);
+      overflow-y: auto;
+    }
+
+    body.mode-overlay {
       background: transparent !important;
-      background-color: transparent !important;
       overflow: hidden !important;
+      pointer-events: none !important;
+      user-select: none !important;
     }
 
-    .font-display {
-      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-      letter-spacing: -0.025em;
+    .hidden {
+      display: none !important;
     }
 
-    .font-mono-tech {
-      font-family: 'JetBrains Mono', monospace;
+    /* =========================================================
+       1. TRANSPARENT OVERLAY ROOT (PURE BNW)
+       ========================================================= */
+    #overlay-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
 
-    .subtle-grid {
-      background-image:
-        radial-gradient(circle at 15% 5%, rgba(255, 255, 255, 0.055) 0%, transparent 45%),
-        radial-gradient(circle at 85% 90%, rgba(255, 255, 255, 0.04) 0%, transparent 50%),
-        linear-gradient(165deg, #040404 0%, #101010 55%, #050505 100%);
-    }
-
-    .edgy-card {
-      background: linear-gradient(145deg, rgba(22, 22, 22, 0.92), rgba(10, 10, 10, 0.96));
-      backdrop-filter: blur(14px);
-      border: 1px solid var(--border-hairline);
-      border-radius: 16px;
-      box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.85);
-      transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    .edgy-card:hover {
-      border-color: rgba(255, 255, 255, 0.26);
-    }
-
-    .edgy-btn-primary {
-      background: linear-gradient(135deg, #ffffff 0%, #dcdcdc 100%);
-      color: #050505;
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      border-radius: 12px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      transform: scale(1);
-      box-shadow: 0 6px 20px -6px rgba(255, 255, 255, 0.22);
-      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-      cursor: pointer;
-    }
-
-    .edgy-btn-primary:hover {
-      background: linear-gradient(135deg, #ffffff 0%, #f2f2f2 100%);
-      color: #000000;
-      transform: scale(1);
-      box-shadow: 0 10px 26px -6px rgba(255, 255, 255, 0.34);
-    }
-
-    .edgy-btn-primary:active {
-      transform: scale(0.975);
-    }
-
-    .edgy-btn-secondary {
-      background: rgba(255, 255, 255, 0.035);
-      color: #e5e5e5;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 12px;
-      font-weight: 600;
-      letter-spacing: 0.015em;
-      transform: scale(1);
-      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-      cursor: pointer;
-    }
-
-    .edgy-btn-secondary:hover {
-      border-color: rgba(255, 255, 255, 0.45);
-      background: rgba(255, 255, 255, 0.09);
-      color: #ffffff;
-      transform: scale(1);
-    }
-
-    .edgy-btn-secondary:active {
-      transform: scale(0.975);
-    }
-
-    @keyframes monoPanelReveal {
-      from {
-        opacity: 0;
-        transform: translateY(6px) scale(0.985);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-
-    @keyframes monoModalIn {
-      from {
-        opacity: 0;
-        transform: scale(0.97);
-      }
-      to {
-        opacity: 1;
-        transform: scale(1);
-      }
-    }
-
-    .anim-panel-1x {
-      animation: monoPanelReveal 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-
-    .anim-modal-1x {
-      animation: monoModalIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-
-    .tap-1x {
-      transform: scale(1);
-      border-radius: 11px;
-      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease;
-      cursor: pointer;
-    }
-
-    .tap-1x:active {
-      transform: scale(0.975);
-    }
-
-    .edgy-input {
-      background: rgba(8, 8, 8, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 12px;
-      color: #f5f5f5;
-      transition: border-color 0.18s ease, box-shadow 0.18s ease;
-    }
-
-    .edgy-input:focus {
-      outline: none;
-      border-color: #ffffff;
-      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.09);
-    }
-
-    .chip-active {
-      background: linear-gradient(135deg, #ffffff 0%, #dcdcdc 100%) !important;
-      color: #050505 !important;
-      border-color: #ffffff !important;
-      font-weight: 700;
-      box-shadow: 0 4px 14px -4px rgba(255, 255, 255, 0.28);
-    }
-
-    .mono-alert-card {
-      opacity: 0;
-      transform: translateY(-16px) scale(0.97);
-      transition: all 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    .alert-stage {
+      position: fixed;
+      top: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      width: min(460px, calc(100vw - 32px));
       pointer-events: none;
     }
 
-    .mono-alert-card.active {
+    .alert-card {
+      background: rgba(8, 8, 8, 0.96);
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85), 6px 6px 0px #ffffff;
+      padding: 18px 20px;
+      opacity: 0;
+      transform: translateY(-22px) scale(0.96);
+      transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .alert-card.active {
       opacity: 1;
       transform: translateY(0) scale(1);
     }
 
-    .qr-svg-box svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-      shape-rendering: crispEdges;
+    .alert-topline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-dim);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
     }
 
-    ::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
+    .alert-pill {
+      background: #ffffff;
+      color: #050505;
+      font-weight: 800;
+      padding: 2px 7px;
+      font-size: 9px;
+      letter-spacing: 0.14em;
     }
-    ::-webkit-scrollbar-track {
-      background: #050505;
+
+    .alert-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.22);
-      border-radius: 999px;
+
+    .alert-sender {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      word-break: break-word;
+    }
+
+    .alert-amount {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+      background: #181818;
+      border: 1px solid #ffffff;
+      padding: 3px 10px;
+    }
+
+    .alert-message {
+      margin-top: 10px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #e5e5e5;
+      border-left: 2px solid #ffffff;
+      padding-left: 10px;
+      word-break: break-word;
+    }
+
+    .overlay-widgets-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 320px;
+      max-width: calc(100vw - 48px);
+      margin-top: auto;
+    }
+
+    .ov-box {
+      background: rgba(8, 8, 8, 0.92);
+      border: 1px solid #ffffff;
+      box-shadow: 4px 4px 0px rgba(255, 255, 255, 0.9);
+      padding: 14px 16px;
+    }
+
+    .ov-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-dim);
+      padding-bottom: 7px;
+      margin-bottom: 10px;
+    }
+
+    .top10-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .top10-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      padding: 4px 0;
+      border-bottom: 1px dashed #1f1f1f;
+    }
+
+    .top10-item:last-child {
+      border-bottom: none;
+    }
+
+    .top10-rank {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #050505;
+      background: #ffffff;
+      font-weight: 800;
+      padding: 1px 5px;
+      margin-right: 8px;
+    }
+
+    .top10-rank.sub {
+      background: #1c1c1c;
+      color: #ffffff;
+      border: 1px solid #3d3d3d;
+    }
+
+    .top10-name {
+      font-weight: 600;
+      color: #ffffff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 155px;
+    }
+
+    .top10-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #d4d4d4;
+      font-weight: 700;
+    }
+
+    .ov-empty {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 8px 0;
+      letter-spacing: 0.08em;
+    }
+
+    .ms-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+      color: #ffffff;
+    }
+
+    .ms-numbers {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: var(--font-mono);
+      margin-bottom: 8px;
+    }
+
+    .ms-current {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .ms-target {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .ms-track {
+      width: 100%;
+      height: 10px;
+      background: #141414;
+      border: 1px solid #ffffff;
+      padding: 1px;
+    }
+
+    .ms-fill {
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      transition: width 0.45s ease;
+    }
+
+    .qr-widget-body {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .qr-frame {
+      width: 84px;
+      height: 84px;
+      background: #ffffff;
+      padding: 5px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-frame img, .qr-frame svg {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .qr-meta-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    .qr-meta-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 1.4;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================
+       2. VIEWER TIP PAGE & COMMAND CENTER (PURE BNW)
+       ========================================================= */
+    .shell {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-dim);
+      padding-bottom: 14px;
+      margin-bottom: 24px;
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .icon-btn {
+      background: var(--bg-card);
+      color: #ffffff;
+      border: 1px solid var(--border-mid);
+      padding: 6px 11px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: #ffffff;
+      color: #050505;
+      border-color: #ffffff;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-mid);
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .field-group {
+      margin-bottom: 16px;
+    }
+
+    .field-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 7px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-mid);
+      color: #ffffff;
+      padding: 11px 12px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      outline: none;
+    }
+
+    input:focus, textarea:focus {
+      border-color: #ffffff;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .preset-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border-mid);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 9px 4px;
+      cursor: pointer;
+    }
+
+    .preset-btn.active, .preset-btn:hover {
+      background: #ffffff;
+      color: #050505;
+      border-color: #ffffff;
+      font-weight: 800;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: #ffffff;
+      color: #050505;
+      border: 1px solid #ffffff;
+      padding: 13px 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: #ffffff;
+      border: 1px solid var(--border-mid);
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      border-color: #ffffff;
+      background: #171717;
+    }
+
+    .qris-display-box {
+      border: 1px solid #ffffff;
+      background: #080808;
+      padding: 18px;
+      text-align: center;
+      margin-top: 16px;
+    }
+
+    .qris-big-frame {
+      width: 210px;
+      height: 210px;
+      background: #ffffff;
+      padding: 10px;
+      margin: 12px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qris-big-frame img, .qris-big-frame svg {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .queue-card {
+      border: 1px solid var(--border-mid);
+      background: var(--bg-input);
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-note {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 10px;
+    }
+
+    #browser-corner-trigger {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 999;
+      pointer-events: auto;
+      background: rgba(10, 10, 10, 0.85);
+      color: #ffffff;
+      border: 1px solid #3a3a3a;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    #browser-corner-trigger:hover {
+      border-color: #ffffff;
     }
   </style>
 </head>
-<body class="subtle-grid min-h-screen flex flex-col">
+<body>
 
-  <!-- ========================================================= -->
-  <!-- TOPBAR NAVIGATION (Hidden automatically in Overlay Mode)  -->
-  <!-- ========================================================= -->
-  <header id="app-topbar" class="sticky top-0 z-40 bg-[#050505]/85 backdrop-blur-xl border-b border-white/10">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-white to-neutral-300 text-[#050505] flex items-center justify-center font-mono-tech font-bold text-xs tracking-tighter shadow-sm">
-          QR
+  <div id="overlay-root" class="hidden">
+    <div class="alert-stage">
+      <div id="alert-card" class="alert-card">
+        <div class="alert-topline">
+          <span>MAVE'S // INCOMING SUPPORT</span>
+          <span class="alert-pill">VERIFIED QRIS</span>
         </div>
-        <div class="leading-none">
-          <span class="font-display font-bold text-sm sm:text-base tracking-tight text-[#f5f5f5]">MAVE'S // QRIS</span>
+        <div class="alert-main">
+          <div id="alert-sender" class="alert-sender">SUPPORTER</div>
+          <div id="alert-amount" class="alert-amount">Rp 10.000</div>
         </div>
-      </div>
-
-      <!-- Minimalist Three-Dots Menu -->
-      <div id="topbar-menu-wrapper" class="relative">
-        <button
-          id="topbar-menu-btn"
-          type="button"
-          aria-label="Menu"
-          aria-expanded="false"
-          class="tap-1x w-9 h-9 border border-white/15 hover:border-white/50 bg-white/[0.04] flex items-center justify-center text-[#f5f5f5] transition"
-        >
-          <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
-            <circle cx="12" cy="5" r="2" />
-            <circle cx="12" cy="12" r="2" />
-            <circle cx="12" cy="19" r="2" />
-          </svg>
-        </button>
-
-        <div
-          id="topbar-dropdown"
-          class="hidden absolute right-0 mt-2 w-56 rounded-xl bg-[#0d0d0d]/95 backdrop-blur-xl border border-white/15 shadow-2xl z-50 py-1.5 overflow-hidden"
-        >
-          <div class="px-3.5 py-1.5 border-b border-white/10 font-mono-tech text-[10px] text-white/45 tracking-widest uppercase">
-            NAVIGATION
-          </div>
-          <button
-            id="nav-tip-btn"
-            type="button"
-            class="w-full text-left px-3.5 py-2.5 text-xs font-mono-tech hover:bg-white/10 flex items-center justify-between transition cursor-pointer"
-          >
-            <span>01 / PUBLIC TIP</span>
-            <span id="dot-tip" class="w-2 h-2 rounded-full bg-white"></span>
-          </button>
-          <button
-            id="nav-admin-btn"
-            type="button"
-            class="w-full text-left px-3.5 py-2.5 text-xs font-mono-tech hover:bg-white/10 flex items-center justify-between transition border-t border-white/10 cursor-pointer"
-          >
-            <span>02 / COMMAND CENTER</span>
-            <span id="dot-admin" class="w-2 h-2 rounded-full bg-transparent"></span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- ========================================================= -->
-  <!-- VIEW 1: PUBLIC VIEWER TIPPING PAGE (?view=tip)            -->
-  <!-- ========================================================= -->
-  <main id="view-tip" class="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
-    <div class="edgy-card anim-panel-1x p-6 sm:p-8 mb-6 relative overflow-hidden">
-      <div class="absolute -top-24 -right-24 w-56 h-56 rounded-full bg-white/[0.05] blur-3xl pointer-events-none"></div>
-      <div class="flex items-start justify-between gap-4 relative">
-        <div>
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/15 bg-white/[0.04] font-mono-tech text-[10px] uppercase tracking-widest text-neutral-300 mb-3">
-            <span class="w-1.5 h-1.5 rounded-full bg-white inline-block animate-pulse"></span>
-            LIVE SUPPORT // QRIS
-          </div>
-          <h1 id="public-streamer-name" class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-[#f5f5f5]">
-            MAVE'S STREAM
-          </h1>
-          <p id="public-streamer-bio" class="text-xs sm:text-sm text-[#9a9a9a] mt-2 leading-relaxed max-w-lg">
-            Dukung stream secara langsung via QRIS. Pesan dan nominalmu akan muncul real-time di layar TikTok Live.
-          </p>
-        </div>
-        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl border border-white/25 bg-gradient-to-br from-white/10 to-white/[0.02] flex flex-col items-center justify-center shrink-0">
-          <span class="font-mono-tech text-[10px] text-neutral-400">QR</span>
-          <span class="font-display font-bold text-sm text-white">ID</span>
-        </div>
-      </div>
-
-      <!-- Compact Live Milestone Strip -->
-      <div class="mt-6 pt-5 border-t border-white/10 relative">
-        <div class="flex items-center justify-between text-xs font-mono-tech mb-2">
-          <span class="text-[#9a9a9a] uppercase">GOAL: <strong id="tip-ms-title" class="text-[#f5f5f5]">STREAM GOAL</strong></span>
-          <span id="tip-ms-pct" class="text-white font-bold">0%</span>
-        </div>
-        <div class="w-full h-2.5 rounded-full bg-white/[0.08] border border-white/15 overflow-hidden">
-          <div id="tip-ms-bar" class="h-full rounded-full bg-gradient-to-r from-neutral-300 to-white transition-all duration-500" style="width: 0%"></div>
-        </div>
-        <div class="flex justify-between font-mono-tech text-[11px] text-[#9a9a9a] mt-2">
-          <span id="tip-ms-current">Rp 0</span>
-          <span id="tip-ms-target">Target: Rp 500.000</span>
-        </div>
+        <div id="alert-message" class="alert-message">Semangat live-nya!</div>
       </div>
     </div>
 
-    <!-- Tipping Form -->
-    <form id="tip-form" onsubmit="openQrisCheckout(event)" class="edgy-card anim-panel-1x p-6 sm:p-8 space-y-6" style="animation-delay: 45ms;">
-      <div>
-        <div class="flex items-center justify-between mb-2">
-          <label for="viewer-name" class="font-mono-tech text-[11px] uppercase tracking-wider text-[#b5b5b5]">01 // DISPLAY NAME</label>
-          <span class="font-mono-tech text-[10px] text-[#666]">OPSIONAL (DEFAULT: ANONYMOUS)</span>
+    <div class="overlay-widgets-grid">
+      <div id="widget-top10" class="ov-box">
+        <div class="ov-header">
+          <span>TOP 10 SUPPORTERS</span>
+          <span id="top10-count">0</span>
         </div>
-        <input
-          id="viewer-name"
-          type="text"
-          maxlength="24"
-          placeholder="Masukkan nama / username TikTok..."
-          class="edgy-input w-full px-3.5 py-3 text-sm font-medium"
-        />
+        <ul id="top10-list" class="top10-list">
+          <li class="ov-empty">BELUM ADA TIP MASUK</li>
+        </ul>
       </div>
 
-      <div>
-        <div class="flex items-center justify-between mb-2">
-          <label for="viewer-amount" class="font-mono-tech text-[11px] uppercase tracking-wider text-[#b5b5b5]">02 // NOMINAL QRIS (IDR)</label>
-          <span class="font-mono-tech text-[10px] text-[#666]">MIN RP 1.000</span>
+      <div id="widget-milestone" class="ov-box">
+        <div class="ov-header">
+          <span>STREAM GOAL</span>
+          <span id="ms-percent">0%</span>
         </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-3">
-          <button type="button" onclick="selectPresetAmount(10000, this)" class="preset-btn edgy-btn-secondary py-2.5 px-2 font-mono-tech text-xs">
-            10K
-          </button>
-          <button type="button" onclick="selectPresetAmount(25000, this)" class="preset-btn edgy-btn-secondary py-2.5 px-2 font-mono-tech text-xs chip-active">
-            25K
-          </button>
-          <button type="button" onclick="selectPresetAmount(50000, this)" class="preset-btn edgy-btn-secondary py-2.5 px-2 font-mono-tech text-xs">
-            50K
-          </button>
-          <button type="button" onclick="selectPresetAmount(100000, this)" class="preset-btn edgy-btn-secondary py-2.5 px-2 font-mono-tech text-xs">
-            100K
-          </button>
-          <button type="button" onclick="selectPresetAmount(250000, this)" class="preset-btn edgy-btn-secondary py-2.5 px-2 font-mono-tech text-xs col-span-2 sm:col-span-1">
-            250K
-          </button>
+        <div id="ms-title" class="ms-title">TARGET STREAM HARI INI</div>
+        <div class="ms-numbers">
+          <span id="ms-current" class="ms-current">Rp 0</span>
+          <span id="ms-target" class="ms-target">/ Rp 500.000</span>
         </div>
-
-        <div class="flex items-stretch border border-white/15 focus-within:border-white bg-[#080808]/90 rounded-[12px] overflow-hidden transition-colors">
-          <span class="px-3.5 flex items-center justify-center font-mono-tech text-xs font-bold text-neutral-300 border-r border-white/10 bg-white/[0.04] select-none shrink-0">
-            IDR
-          </span>
-          <input
-            id="viewer-amount"
-            type="number"
-            min="1000"
-            step="500"
-            value="25000"
-            required
-            oninput="clearPresetHighlight()"
-            class="w-full bg-transparent text-[#f5f5f5] px-3.5 py-3 text-sm font-mono-tech font-bold focus:outline-none"
-          />
+        <div class="ms-track">
+          <div id="ms-fill" class="ms-fill"></div>
         </div>
       </div>
 
-      <div>
-        <div class="flex items-center justify-between mb-2">
-          <label for="viewer-message" class="font-mono-tech text-[11px] uppercase tracking-wider text-[#b5b5b5]">03 // PESAN DUKUNGAN</label>
-          <span id="msg-counter" class="font-mono-tech text-[10px] text-[#666]">0 / 140</span>
+      <div id="widget-qr" class="ov-box">
+        <div class="ov-header">
+          <span>SCAN QRIS // MAVE'S</span>
+          <span>ID</span>
         </div>
-        <textarea
-          id="viewer-message"
-          rows="3"
-          maxlength="140"
-          oninput="document.getElementById('msg-counter').textContent = this.value.length + ' / 140'"
-          placeholder="Tulis pesanmu di sini..."
-          class="edgy-input w-full p-3.5 text-sm resize-none"
-        ></textarea>
-      </div>
-
-      <button type="submit" class="edgy-btn-primary w-full py-4 text-xs sm:text-sm font-mono-tech tracking-widest flex items-center justify-center gap-2">
-        <span>LANJUTKAN PEMBAYARAN QRIS</span>
-        <span>→</span>
-      </button>
-    </form>
-
-    <!-- Recent Verified Supporters -->
-    <div class="edgy-card anim-panel-1x p-6 mt-6" style="animation-delay: 90ms;">
-      <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
-        <span class="font-mono-tech text-[11px] uppercase tracking-widest text-[#b5b5b5]">RECENT VERIFIED TIPS</span>
-        <span class="font-mono-tech text-[10px] text-[#666]">LIVE FEED</span>
-      </div>
-      <div id="public-recent-list" class="space-y-3"></div>
-    </div>
-  </main>
-
-  <!-- ========================================================= -->
-  <!-- VIEW 2: PRIVATE STREAMER COMMAND CENTER (?view=admin)     -->
-  <!-- ========================================================= -->
-  <main id="view-admin" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
-
-    <!-- Lock Gate Screen (PIN 8424, Zero 1-Click Bypass) -->
-    <section id="admin-lock-screen" class="max-w-md mx-auto my-8 edgy-card anim-panel-1x p-8 text-center">
-      <div class="w-12 h-12 mx-auto rounded-xl border border-white/40 bg-white/[0.04] flex items-center justify-center font-mono-tech text-sm font-bold mb-4">
-        LOCK
-      </div>
-      <h2 class="font-display text-2xl font-bold tracking-tight">STREAMER ACCESS ONLY</h2>
-      <p class="text-xs text-[#9a9a9a] mt-2 leading-relaxed">
-        Masukkan PIN pribadi untuk mengelola verifikasi mutasi QRIS, kustomisasi overlay, dan salin URL browser source.
-      </p>
-
-      <form onsubmit="unlockAdmin(event)" class="mt-6 space-y-4">
-        <input
-          id="admin-pin-input"
-          type="password"
-          maxlength="8"
-          placeholder="ENTER PIN"
-          class="edgy-input w-full py-3 px-4 text-center font-mono-tech text-base tracking-[0.35em]"
-        />
-        <button type="submit" class="edgy-btn-primary w-full py-3.5 text-xs font-mono-tech">
-          UNLOCK COMMAND CENTER
-        </button>
-      </form>
-
-      <div class="mt-4 pt-4 border-t border-white/10 text-center text-[10px] font-mono-tech text-[#666]">
-        RESTRICTED ACCESS // MAVE'S COMMAND CENTER
-      </div>
-    </section>
-
-    <!-- Unlocked Dashboard -->
-    <section id="admin-dashboard" class="hidden space-y-6 anim-panel-1x">
-      <!-- Top Priority Action Bar -->
-      <div class="edgy-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-white/20">
-        <div>
-          <div class="font-mono-tech text-[10px] tracking-widest text-[#9a9a9a]">PRIVATE STREAMER STUDIO // MAVE'S</div>
-          <h1 class="font-display text-xl sm:text-2xl font-bold tracking-tight">COMMAND CENTER &amp; MUTATION GUARD</h1>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button
-            id="btn-toggle-approval"
-            type="button"
-            onclick="toggleManualApproval()"
-            class="edgy-btn-primary px-3.5 py-2 text-[11px] font-mono-tech"
-          >
-            MUTASI GUARD: ON (MANUAL VERIFY)
-          </button>
-          <button type="button" onclick="fireTestAlert()" class="edgy-btn-secondary px-3.5 py-2 text-[11px] font-mono-tech">
-            ▶ TEST ALERT
-          </button>
-          <button type="button" onclick="downloadStandaloneHtml()" class="edgy-btn-secondary px-3.5 py-2 text-[11px] font-mono-tech">
-            ⬇ DOWNLOAD HTML
-          </button>
-          <button type="button" onclick="lockAdmin()" class="edgy-btn-secondary px-3.5 py-2 text-[11px] font-mono-tech text-[#9a9a9a]">
-            LOCK
-          </button>
-        </div>
-      </div>
-
-      <!-- PRIORITY #1: INCOMING QRIS MUTATION VERIFICATION -->
-      <div class="edgy-card p-5 sm:p-6 border-white/30">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4 mb-4">
+        <div class="qr-widget-body">
+          <div id="ov-qr-frame" class="qr-frame"></div>
           <div>
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-white animate-ping inline-block"></span>
-              <h2 class="font-display text-lg font-bold tracking-tight">VERIFIKASI MUTASI MASUK (PENDING QUEUE)</h2>
-              <span id="pending-count-badge" class="px-2 py-0.5 rounded-md bg-white text-[#050505] font-mono-tech text-[11px] font-bold">0</span>
-            </div>
-            <p class="text-xs text-[#9a9a9a] mt-1">
-              Cocokkan nominal &amp; nama pengirim dengan notifikasi masuk di GoPay Merchant, lalu klik <strong>✓ APPROVE &amp; FIRE ALERT</strong>.
-            </p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="simulateIncomingPending()" class="edgy-btn-secondary px-3 py-1.5 text-[10px] font-mono-tech">
-              + SIMULASI MUTASI
-            </button>
-            <button id="btn-tts-toggle" type="button" onclick="toggleTts()" class="edgy-btn-secondary px-3 py-1.5 text-[10px] font-mono-tech">
-              TTS SUARA: ON
-            </button>
+            <div class="qr-meta-title">DUKUNG VIA QRIS</div>
+            <div class="qr-meta-sub">Scan kode di samping dengan e-wallet atau mobile banking.</div>
           </div>
         </div>
-
-        <div id="pending-queue-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-      </div>
-
-      <!-- URL-BASED OVERLAY ENDPOINTS FOR TIKTOK LIVE STUDIO -->
-      <div class="edgy-card p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4 mb-4">
-          <div>
-            <h2 class="font-display text-lg font-bold tracking-tight">URL-BASED OVERLAY ENDPOINTS</h2>
-            <p class="text-xs text-[#9a9a9a] mt-0.5">
-              Salin link berikut ke menu <strong>Add Source → Link / Browser</strong> di TikTok Live Studio (Background otomatis transparan).
-            </p>
-          </div>
-          <span class="font-mono-tech text-[10px] px-2.5 py-1 rounded-md border border-white/15 text-[#b5b5b5]">TRANSPARENT WEB SOURCE</span>
-        </div>
-
-        <div id="sandbox-url-notice" class="hidden mb-4 p-3.5 rounded-xl bg-white/[0.04] border border-white/20 text-xs text-neutral-300 leading-relaxed">
-          <div class="font-mono-tech text-[11px] font-bold text-white mb-1">INFO PENGGUNAAN DI TIKTOK LIVE STUDIO:</div>
-          Halaman ini sedang dibuka di dalam pratinjau sandbox. Klik <strong>⬇ DOWNLOAD HTML</strong> di atas untuk menyimpan file <code class="px-1.5 py-0.5 rounded bg-black/60 font-mono-tech text-white">tiktok-qris-overlay.html</code>, lalu:
-          <ul class="list-disc list-inside mt-1.5 space-y-1 text-[11px] text-[#b5b5b5]">
-            <li><strong>Cara Hosting (Direkomendasikan):</strong> Upload file HTML tersebut (misal ke GitHub Pages / Netlify / Vercel), lalu tempel URL lengkap <code class="text-white">https://domain-kamu.com/tiktok-qris-overlay.html?overlay=all</code> ke TikTok Live Studio.</li>
-            <li><strong>Cara Lokal (Offline):</strong> Pilih file lokal <code class="text-white">tiktok-qris-overlay.html</code> di Browser Source TikTok Live Studio dan tambahkan akhiran <code class="text-white">#overlay=all</code> (atau <code class="text-white">#overlay=alert</code>, <code class="text-white">#overlay=milestone</code>, <code class="text-white">#overlay=top10</code>, <code class="text-white">#overlay=qr</code>).</li>
-          </ul>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          <div class="p-3.5 rounded-xl border border-white/10 bg-[#080808] flex flex-col justify-between gap-3">
-            <div>
-              <div class="font-mono-tech text-xs font-bold text-[#f5f5f5]">01 // ALL-IN-ONE OVERLAY</div>
-              <p class="text-[11px] text-[#9a9a9a] mt-1">Alert + Milestone + Top 10 + QR dalam 1 URL.</p>
-              <div id="url-preview-all" class="mt-2 font-mono-tech text-[10px] text-[#777] truncate">?overlay=all</div>
-            </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="copyOverlayUrl('all')" class="edgy-btn-primary flex-1 py-2 text-[10px] font-mono-tech">COPY URL</button>
-              <button type="button" onclick="openOverlayPreviewModal('all')" class="edgy-btn-secondary px-3 py-2 text-[10px] font-mono-tech">PREVIEW</button>
-            </div>
-          </div>
-
-          <div class="p-3.5 rounded-xl border border-white/10 bg-[#080808] flex flex-col justify-between gap-3">
-            <div>
-              <div class="font-mono-tech text-xs font-bold text-[#f5f5f5]">02 // TIP ALERT QUEUE</div>
-              <p class="text-[11px] text-[#9a9a9a] mt-1">Notifikasi tip masuk berantrean + suara TTS.</p>
-              <div id="url-preview-alert" class="mt-2 font-mono-tech text-[10px] text-[#777] truncate">?overlay=alert</div>
-            </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="copyOverlayUrl('alert')" class="edgy-btn-primary flex-1 py-2 text-[10px] font-mono-tech">COPY URL</button>
-              <button type="button" onclick="openOverlayPreviewModal('alert')" class="edgy-btn-secondary px-3 py-2 text-[10px] font-mono-tech">PREVIEW</button>
-            </div>
-          </div>
-
-          <div class="p-3.5 rounded-xl border border-white/10 bg-[#080808] flex flex-col justify-between gap-3">
-            <div>
-              <div class="font-mono-tech text-xs font-bold text-[#f5f5f5]">03 // MILESTONE PROGRESS</div>
-              <p class="text-[11px] text-[#9a9a9a] mt-1">Bar target donasi live (mulai dari Rp 0).</p>
-              <div id="url-preview-milestone" class="mt-2 font-mono-tech text-[10px] text-[#777] truncate">?overlay=milestone</div>
-            </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="copyOverlayUrl('milestone')" class="edgy-btn-primary flex-1 py-2 text-[10px] font-mono-tech">COPY URL</button>
-              <button type="button" onclick="openOverlayPreviewModal('milestone')" class="edgy-btn-secondary px-3 py-2 text-[10px] font-mono-tech">PREVIEW</button>
-            </div>
-          </div>
-
-          <div class="p-3.5 rounded-xl border border-white/10 bg-[#080808] flex flex-col justify-between gap-3">
-            <div>
-              <div class="font-mono-tech text-xs font-bold text-[#f5f5f5]">04 // TOP 10 LEADERBOARD</div>
-              <p class="text-[11px] text-[#9a9a9a] mt-1">Peringkat 10 tipper terbesar secara real-time.</p>
-              <div id="url-preview-top10" class="mt-2 font-mono-tech text-[10px] text-[#777] truncate">?overlay=top10</div>
-            </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="copyOverlayUrl('top10')" class="edgy-btn-primary flex-1 py-2 text-[10px] font-mono-tech">COPY URL</button>
-              <button type="button" onclick="openOverlayPreviewModal('top10')" class="edgy-btn-secondary px-3 py-2 text-[10px] font-mono-tech">PREVIEW</button>
-            </div>
-          </div>
-
-          <div class="p-3.5 rounded-xl border border-white/10 bg-[#080808] flex flex-col justify-between gap-3">
-            <div>
-              <div class="font-mono-tech text-xs font-bold text-[#f5f5f5]">05 // QR CODE MAVE'S</div>
-              <p class="text-[11px] text-[#9a9a9a] mt-1">Widget QRIS GoPay Merchant MAVE'S permanen.</p>
-              <div id="url-preview-qr" class="mt-2 font-mono-tech text-[10px] text-[#777] truncate">?overlay=qr</div>
-            </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="copyOverlayUrl('qr')" class="edgy-btn-primary flex-1 py-2 text-[10px] font-mono-tech">COPY URL</button>
-              <button type="button" onclick="openOverlayPreviewModal('qr')" class="edgy-btn-secondary px-3 py-2 text-[10px] font-mono-tech">PREVIEW</button>
-            </div>
-          </div>
-
-          <div class="p-3.5 rounded-xl border border-white/10 bg-[#080808] flex flex-col justify-between gap-3">
-            <div>
-              <div class="font-mono-tech text-xs font-bold text-[#f5f5f5]">06 // PUBLIC TIPPING LINK</div>
-              <p class="text-[11px] text-[#9a9a9a] mt-1">Link halaman sawer untuk bio / pinned comment.</p>
-              <div id="url-preview-tip" class="mt-2 font-mono-tech text-[10px] text-[#777] truncate">?view=tip</div>
-            </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="copyPublicTipUrl()" class="edgy-btn-primary flex-1 py-2 text-[10px] font-mono-tech">COPY TIP LINK</button>
-              <button type="button" onclick="navigateMode('tip')" class="edgy-btn-secondary px-3 py-2 text-[10px] font-mono-tech">BUKA</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- OVERLAY CUSTOMIZATION & MILESTONE SETTINGS -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="edgy-card p-5 sm:p-6 space-y-4">
-          <div class="border-b border-white/10 pb-3">
-            <h3 class="font-display text-base font-bold">MILESTONE &amp; PROFILE CONFIG</h3>
-          </div>
-
-          <div>
-            <label class="block font-mono-tech text-[10px] text-[#9a9a9a] mb-1">NAMA STREAMER</label>
-            <input id="cfg-streamer-name" type="text" class="edgy-input w-full px-3 py-2 text-xs" />
-          </div>
-
-          <div>
-            <label class="block font-mono-tech text-[10px] text-[#9a9a9a] mb-1">JUDUL MILESTONE</label>
-            <input id="cfg-ms-title" type="text" class="edgy-input w-full px-3 py-2 text-xs" />
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block font-mono-tech text-[10px] text-[#9a9a9a] mb-1">TERKUMPUL SAAT INI (RP)</label>
-              <input id="cfg-ms-current" type="number" min="0" class="edgy-input w-full px-3 py-2 text-xs font-mono-tech" />
-            </div>
-            <div>
-              <label class="block font-mono-tech text-[10px] text-[#9a9a9a] mb-1">TARGET MILESTONE (RP)</label>
-              <input id="cfg-ms-target" type="number" min="1000" class="edgy-input w-full px-3 py-2 text-xs font-mono-tech" />
-            </div>
-          </div>
-
-          <div class="flex gap-2 pt-2">
-            <button type="button" onclick="saveStreamerAndMilestone()" class="edgy-btn-primary flex-1 py-2.5 text-xs font-mono-tech">
-              SIMPAN PERUBAHAN
-            </button>
-            <button type="button" onclick="resetAllStatsToZero()" class="edgy-btn-secondary px-3.5 py-2.5 text-xs font-mono-tech text-[#b5b5b5]">
-              RESET ALL DATA TO 0
-            </button>
-          </div>
-        </div>
-
-        <div class="edgy-card p-5 sm:p-6 space-y-4">
-          <div class="border-b border-white/10 pb-3">
-            <h3 class="font-display text-base font-bold">OVERLAY CUSTOMIZER</h3>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block font-mono-tech text-[10px] text-[#9a9a9a] mb-1">BADGE TIP ALERT</label>
-              <input id="cfg-alert-badge" type="text" class="edgy-input w-full px-3 py-2 text-xs font-mono-tech" />
-            </div>
-            <div>
-              <label class="block font-mono-tech text-[10px] text-[#9a9a9a] mb-1">DURASI ALERT (DETIK)</label>
-              <input id="cfg-alert-duration" type="number" min="2" max="20" class="edgy-input w-full px-3 py-2 text-xs font-mono-tech" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block font-mono-tech text-[10px] text-[#9a9a9a] mb-1">JUDUL TOP 10</label>
-              <input id="cfg-top10-title" type="text" class="edgy-input w-full px-3 py-2 text-xs font-mono-tech" />
-            </div>
-            <div>
-              <label class="block font-mono-tech text-[10px] text-[#9a9a9a] mb-1">TEMA VISUAL OVERLAY</label>
-              <select id="cfg-overlay-theme" class="edgy-input w-full px-3 py-2 text-xs font-mono-tech">
-                <option value="stealth-dark">STEALTH DARK (HITAM BNW)</option>
-                <option value="pure-white">PURE WHITE BNW (PUTIH BERSIH)</option>
-                <option value="crisp-silver">CRISP SILVER (GLASS MONO)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3 pt-1">
-            <label class="flex items-center gap-2 text-xs font-mono-tech cursor-pointer">
-              <input id="cfg-show-qr-all" type="checkbox" class="accent-white" />
-              <span>TAMPILKAN QR DI ALL-IN-ONE</span>
-            </label>
-            <label class="flex items-center gap-2 text-xs font-mono-tech cursor-pointer">
-              <input id="cfg-show-top10-all" type="checkbox" class="accent-white" />
-              <span>TAMPILKAN TOP 10 DI ALL</span>
-            </label>
-          </div>
-
-          <!-- Dedicated Audio & Indonesian TTS Control Box -->
-          <div class="p-3 rounded-xl bg-[#080808] border border-white/10 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <label class="flex items-center gap-2 text-xs font-mono-tech cursor-pointer font-bold">
-                <input id="cfg-tts-enabled" type="checkbox" onchange="toggleTtsFromCheckbox(this)" class="accent-white" />
-                <span>AUDIO &amp; INDONESIAN TTS READER</span>
-              </label>
-              <button type="button" onclick="testAudioAndTtsNow()" class="edgy-btn-secondary px-2.5 py-1 text-[10px] font-mono-tech shrink-0">
-                🔊 TEST SUARA &amp; ALERT
-              </button>
-            </div>
-            <div>
-              <label class="block font-mono-tech text-[10px] text-[#888] mb-1">PILIH SUARA TTS (INDONESIA)</label>
-              <select id="cfg-tts-voice" onchange="saveSelectedTtsVoice(this.value)" class="edgy-input w-full px-2.5 py-1.5 text-[11px] font-mono-tech">
-                <option value="">DEFAULT INDONESIA (OTOMATIS)</option>
-              </select>
-            </div>
-            <p class="text-[10px] font-mono-tech text-[#777] leading-relaxed">
-              *Di TikTok Live Studio, klik kanan Link Source → <strong>Interact</strong> lalu klik layar sekali agar browser mengizinkan suara &amp; TTS otomatis.
-            </p>
-          </div>
-
-          <div class="pt-2">
-            <button type="button" onclick="saveOverlayCustomization()" class="edgy-btn-primary w-full py-2.5 text-xs font-mono-tech">
-              TERAPKAN KUSTOMISASI OVERLAY
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Verified History & PIN Security -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 edgy-card p-5 sm:p-6">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
-            <h3 class="font-display text-base font-bold">VERIFIED DONATION LOG</h3>
-            <span id="admin-total-collected" class="font-mono-tech text-xs font-bold">TOTAL: Rp 0</span>
-          </div>
-          <div id="admin-history-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
-        </div>
-
-        <div class="edgy-card p-5 sm:p-6 space-y-4">
-          <div class="border-b border-white/10 pb-3">
-            <h3 class="font-display text-base font-bold">SECURITY PIN</h3>
-          </div>
-          <div>
-            <label class="block font-mono-tech text-[10px] text-[#9a9a9a] mb-1">GANTI PIN COMMAND CENTER</label>
-            <input id="cfg-new-pin" type="text" maxlength="8" placeholder="Minimal 4 digit" class="edgy-input w-full px-3 py-2 text-xs font-mono-tech" />
-          </div>
-          <button type="button" onclick="updateAdminPin()" class="edgy-btn-secondary w-full py-2.5 text-xs font-mono-tech">
-            UPDATE PIN
-          </button>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- ========================================================= -->
-  <!-- VIEW 3: TRANSPARENT URL OVERLAY (?overlay=...)            -->
-  <!-- ========================================================= -->
-  <div id="view-overlay" class="hidden w-screen h-screen p-5 relative select-none">
-    <div id="overlay-stage" class="w-full h-full relative"></div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- MODAL: QRIS PAYMENT CHECKOUT (PUBLIC VIEWER)              -->
-  <!-- ========================================================= -->
-  <div id="qris-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="edgy-card anim-modal-1x max-w-md w-full p-5 sm:p-6 bg-[#0b0b0b] border-white/20 max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
-        <div>
-          <span class="font-mono-tech text-[10px] text-[#9a9a9a] block">QRIS STATIC MERCHANT</span>
-          <span id="modal-invoice-id" class="font-mono-tech text-xs font-bold text-[#f5f5f5]">INV-000000</span>
-        </div>
-        <button type="button" onclick="closeQrisModal()" class="tap-1x w-8 h-8 border border-white/15 hover:border-white font-mono-tech text-xs">
-          ✕
-        </button>
-      </div>
-
-      <!-- GoPay Merchant MAVE'S Pure Monochrome BNW QR Frame (Zero Moving Scanline) -->
-      <div class="bg-gradient-to-b from-[#ffffff] to-[#ededed] text-[#050505] p-4 rounded-xl border border-white/70 shadow-inner">
-        <div class="flex items-center justify-between border-b border-black/15 pb-2 mb-3">
-          <div class="font-display font-bold text-xs tracking-tight uppercase">GOPAY MERCHANT // QRIS</div>
-          <div class="font-mono-tech text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#050505] text-white">GPN</div>
-        </div>
-
-        <div class="text-center mb-2">
-          <div id="modal-merchant-label" class="font-display font-extrabold text-base tracking-tight">MAVE'S</div>
-          <div class="font-mono-tech text-[10px] text-neutral-600">NMID: ID1026650298486 · A01 · BEKASI</div>
-        </div>
-
-        <div class="w-52 h-52 mx-auto bg-white p-2.5 rounded-lg border border-black/20 flex items-center justify-center shadow-sm">
-          <div id="modal-qris-visual" class="qr-svg-box w-full h-full flex items-center justify-center"></div>
-        </div>
-
-        <div class="text-center mt-2.5 font-mono-tech text-[9px] text-neutral-600">
-          Dicetak oleh: 93600914 · Terima pembayaran QRIS dari mana saja
-        </div>
-      </div>
-
-      <!-- Payment Details (Exact Nominal, Zero Receipt Field) -->
-      <div class="mt-4 p-3.5 rounded-xl bg-[#070707]/90 border border-white/10 space-y-2 text-xs font-mono-tech">
-        <div class="flex justify-between">
-          <span class="text-[#9a9a9a]">PENGIRIM:</span>
-          <span id="modal-sender-name" class="font-bold text-[#f5f5f5]">-</span>
-        </div>
-        <div class="flex justify-between items-baseline">
-          <span class="text-[#9a9a9a]">TOTAL TRANSFER:</span>
-          <span id="modal-pay-amount" class="text-base font-bold text-white">Rp 0</span>
-        </div>
-        <div class="text-[11px] text-neutral-300 bg-white/[0.04] p-2.5 rounded-lg border border-white/10 leading-relaxed">
-          Scan QR di atas lewat GoPay / DANA / OVO / ShopeePay / M-Banking, lalu masukkan nominal persis <strong id="modal-instruction-amount" class="text-white underline">Rp 0</strong> sebelum menekan konfirmasi.
-        </div>
-        <div class="pt-2 border-t border-white/10 text-neutral-300 break-words">
-          <span class="text-[#9a9a9a] block text-[10px] mb-0.5">MESSAGE:</span>
-          <span id="modal-sender-message">-</span>
-        </div>
-      </div>
-
-      <!-- Single Confirmation & Cancel Buttons -->
-      <div class="mt-4 space-y-2">
-        <button type="button" onclick="confirmQrisPayment()" class="edgy-btn-primary w-full py-3.5 text-xs font-mono-tech">
-          ✓ SAYA SUDAH TRANSFER
-        </button>
-        <button type="button" onclick="closeQrisModal()" class="edgy-btn-secondary w-full py-2.5 text-[11px] font-mono-tech text-[#9a9a9a]">
-          BATALKAN
-        </button>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODAL: OVERLAY WIDGET LIVE PREVIEW (IN COMMAND CENTER)    -->
-  <!-- ========================================================= -->
-  <div id="overlay-preview-modal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="edgy-card anim-modal-1x max-w-4xl w-full p-5 bg-[#090909] border-white/20 flex flex-col gap-4">
-      <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <div>
-          <span class="font-mono-tech text-[10px] text-[#9a9a9a]">LIVE OVERLAY PREVIEW</span>
-          <h3 id="preview-modal-title" class="font-display text-base font-bold">?overlay=all</h3>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="fireTestAlert()" class="edgy-btn-secondary px-3 py-1.5 text-[10px] font-mono-tech">
-            ▶ TEST ALERT DI PREVIEW
-          </button>
-          <button type="button" onclick="closeOverlayPreviewModal()" class="tap-1x w-8 h-8 border border-white/15 hover:border-white font-mono-tech text-xs">
-            ✕
-          </button>
-        </div>
+  <button id="browser-corner-trigger" class="hidden" title="Buka Menu / Command Center">⋮</button>
+
+  <div id="tip-page" class="shell hidden">
+    <div class="topbar">
+      <div class="brand-tag">MAVE'S // QRIS</div>
+      <div style="display:flex; gap:8px;">
+        <button class="icon-btn" onclick="switchView('overlay')">OVERLAY</button>
+        <button class="icon-btn" onclick="openAdminGate()">⋮</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="kicker">LIVE SUPPORT // QRIS</div>
+      <h1>MAVE'S STREAM</h1>
+      <p class="subtitle">Dukung stream secara langsung via QRIS. Pesan dan nominalmu akan tampil di layar TikTok Live setelah dikonfirmasi.</p>
+
+      <div class="field-group">
+        <label class="field-label">01 // DISPLAY NAME</label>
+        <input type="text" id="tip-name" placeholder="Masukkan nama / username TikTok..." maxlength="32" />
       </div>
 
-      <div class="relative w-full h-[460px] rounded-xl border border-white/15 subtle-grid bg-[#040404] overflow-hidden p-4">
-        <div id="preview-modal-stage" class="w-full h-full relative"></div>
+      <div class="field-group">
+        <label class="field-label">02 // NOMINAL QRIS (IDR)</label>
+        <div class="preset-grid">
+          <button type="button" class="preset-btn" data-amt="10000">10K</button>
+          <button type="button" class="preset-btn" data-amt="25000">25K</button>
+          <button type="button" class="preset-btn" data-amt="50000">50K</button>
+          <button type="button" class="preset-btn" data-amt="100000">100K</button>
+        </div>
+        <input type="number" id="tip-amount" value="10000" min="1000" step="1000" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">03 // PESAN DUKUNGAN</label>
+        <textarea id="tip-msg" rows="2" placeholder="Tulis pesan untuk dibacakan di stream..." maxlength="140"></textarea>
+      </div>
+
+      <button type="button" class="btn-primary" onclick="submitViewerTip()">TAMPILKAN QRIS & KONFIRMASI</button>
+
+      <div id="viewer-qris-box" class="qris-display-box hidden">
+        <div class="kicker">SCAN QRIS MAVE'S</div>
+        <div id="viewer-qr-frame" class="qris-big-frame"></div>
+        <div id="viewer-qris-summary" style="font-family:var(--font-mono); font-size:12px; margin-top:8px;"></div>
+        <div class="status-note">Permintaan tip masuk ke antrean moderasi Command Center.</div>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- TOAST NOTIFICATION                                        -->
-  <!-- ========================================================= -->
-  <div id="toast-box" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
-    <div id="toast-text" class="rounded-xl bg-white text-[#050505] font-mono-tech text-xs font-bold px-4 py-3 border border-black/20 shadow-2xl">
-      OK
+  <div id="admin-page" class="shell hidden">
+    <div class="topbar">
+      <div class="brand-tag">MAVE'S // COMMAND CENTER</div>
+      <div style="display:flex; gap:8px;">
+        <button class="icon-btn" onclick="switchView('tip')">HALAMAN TIP</button>
+        <button class="icon-btn" onclick="switchView('overlay')">OVERLAY</button>
+      </div>
+    </div>
+
+    <div id="admin-lock" class="panel">
+      <div class="kicker">SECURITY // PIN REQUIRED</div>
+      <h1>COMMAND CENTER</h1>
+      <p class="subtitle">Masukkan PIN akses untuk mengelola alert, milestone, QRIS, dan leaderboard.</p>
+      <div class="field-group">
+        <input type="password" id="admin-pin-input" placeholder="••••" maxlength="8" inputmode="numeric" />
+      </div>
+      <button type="button" class="btn-primary" onclick="verifyAdminPin()">BUKA COMMAND CENTER</button>
+      <div id="pin-error" class="status-note hidden">PIN salah. Coba lagi.</div>
+    </div>
+
+    <div id="admin-controls" class="hidden">
+      <div class="panel">
+        <div class="kicker">01 // TRIGGER TIP ALERT & TTS</div>
+        <div class="field-group">
+          <label class="field-label">Nama Pengirim</label>
+          <input type="text" id="manual-name" value="MAVE'S SUPPORTER" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Nominal (Rp)</label>
+          <input type="number" id="manual-amount" value="25000" step="1000" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Pesan</label>
+          <input type="text" id="manual-msg" value="Terima kasih atas dukungannya di live hari ini!" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" class="btn-primary" onclick="fireManualAlert()">FIRE ALERT SEKARANG</button>
+          <button type="button" class="btn-secondary" onclick="copySyncUrl()">COPY SYNC URL</button>
+        </div>
+        <div id="sync-status" class="status-note"></div>
+      </div>
+
+      <div class="panel">
+        <div class="kicker">02 // ANTREAN KONFIRMASI QRIS</div>
+        <div id="pending-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="kicker">03 // MILESTONE & QRIS IMAGE</div>
+        <div class="field-group">
+          <label class="field-label">Judul Milestone</label>
+          <input type="text" id="cfg-ms-title" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;" class="field-group">
+          <div>
+            <label class="field-label">Terkumpul (Rp)</label>
+            <input type="number" id="cfg-ms-current" step="1000" />
+          </div>
+          <div>
+            <label class="field-label">Target (Rp)</label>
+            <input type="number" id="cfg-ms-target" step="1000" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Upload Gambar QRIS MAVE'S (Opsional)</label>
+          <input type="file" id="cfg-qr-file" accept="image/*" style="font-size:12px; color:#a3a3a3;" />
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-primary" style="flex:1;" onclick="saveSettings()">SIMPAN PENGATURAN</button>
+          <button type="button" class="btn-secondary" onclick="resetLeaderboard()">RESET DATA</button>
+        </div>
+      </div>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // 1. PERSISTENT STATE & CONFIGURATION (STARTS CLEAN FROM 0)
-    // =========================================================================
-    const STORAGE_KEY = 'mono_qris_maves_state_v2';
-    const syncChannel = ('BroadcastChannel' in window)
-      ? new BroadcastChannel('mono_qris_maves_bus')
-      : null;
+    const STORAGE_KEY = 'maves_qris_overlay_state_v3';
+    const CHANNEL_NAME = 'maves_qris_channel_v3';
+    const ADMIN_PIN = '8424';
 
     const DEFAULT_STATE = {
-      pin: '8424',
-      streamerName: "MAVE'S STREAM",
-      merchantName: "MAVE'S",
-      manualApproval: true,
-      ttsEnabled: true,
-      ttsVoiceURI: '',
-      milestone: {
-        title: 'STREAM GOAL',
-        current: 0,
-        target: 500000
-      },
-      overlayConfig: {
-        alertBadge: 'NEW QRIS TIP',
-        alertDurationSec: 6,
-        top10Title: 'TOP 10 SUPPORTERS',
-        theme: 'stealth-dark',
-        showQrInAll: true,
-        showTop10InAll: true
-      },
-      donations: [],
-      pendingQueue: [],
-      latestAlertEvent: null
+      msTitle: 'TARGET STREAM HARI INI',
+      msCurrent: 0,
+      msTarget: 500000,
+      qrDataUrl: '',
+      supporters: {},
+      pending: [],
+      lastAlert: null
     };
+
+    let state = loadState();
+    let lastPlayedAlertId = null;
+    let alertHideTimer = null;
+    const bc = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_STATE);
-        const parsed = JSON.parse(raw);
-        return {
-          ...structuredClone(DEFAULT_STATE),
-          ...parsed,
-          milestone: { ...DEFAULT_STATE.milestone, ...(parsed.milestone || {}) },
-          overlayConfig: { ...DEFAULT_STATE.overlayConfig, ...(parsed.overlayConfig || {}) },
-          donations: Array.isArray(parsed.donations) ? parsed.donations : [],
-          pendingQueue: Array.isArray(parsed.pendingQueue) ? parsed.pendingQueue : []
-        };
-      } catch (e) {
-        return structuredClone(DEFAULT_STATE);
-      }
-    }
+        const hashMatch = window.location.hash.match(/state=([^&]+)/);
+        const queryMatch = window.location.search.match(/state=([^&]+)/);
+        const encoded = (hashMatch && hashMatch[1]) || (queryMatch && queryMatch[1]);
+        if (encoded) {
+          const decoded = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+          const merged = Object.assign({}, DEFAULT_STATE, decoded);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          return merged;
+        }
+      } catch (e) {}
 
-    let state = loadState();
-    let isAdminUnlocked = sessionStorage.getItem('mono_qris_admin_unlocked') === '1';
-    let currentCheckoutDraft = null;
-    let currentPreviewOverlayType = null;
-    let renderedOverlaySignature = {
-      'overlay-stage': null,
-      'preview-modal-stage': null
-    };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return Object.assign({}, DEFAULT_STATE, JSON.parse(raw));
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
 
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
-      if (syncChannel) {
-        try {
-          syncChannel.postMessage({ type: 'STATE_SYNC', state });
-        } catch (e) {}
+      if (bc) {
+        try { bc.postMessage({ type: 'SYNC', state }); } catch (e) {}
       }
-      refreshAllViews();
     }
 
-    // =========================================================================
-    // 2. OFFLINE ISO/IEC 18004 QR CODE ENCODER & VALID EMVCo QRIS MAVE'S
-    // =========================================================================
-    const MAVES_QRIS_BASE =
-      "00020101021126610014COM.GO-JEK.WWW01189360091439069611620210G9069611620303UMI" +
-      "51440014ID.CO.QRIS.WWW0215ID10266502984860303UMI5204481453033605802ID5906MAVE'S" +
-      "6006BEKASI61051713462070703A016304";
-
-    function computeCrc16Ccitt(str) {
-      let crc = 0xFFFF;
-      for (let i = 0; i < str.length; i++) {
-        crc ^= (str.charCodeAt(i) & 0xFF) << 8;
-        for (let j = 0; j < 8; j++) {
-          if ((crc & 0x8000) !== 0) {
-            crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
-          } else {
-            crc = (crc << 1) & 0xFFFF;
-          }
-        }
-      }
-      return crc.toString(16).toUpperCase().padStart(4, '0');
+    function formatIDR(num) {
+      return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
     }
 
-    const MAVES_FULL_QRIS_PAYLOAD = MAVES_QRIS_BASE + computeCrc16Ccitt(MAVES_QRIS_BASE);
-
-    // Pure Self-Contained ISO/IEC 18004 QR Code Matrix Generator (Versions 1..15, Byte Mode, ECC-L)
-    const OfflineQrEngine = (() => {
-      const GF_EXP = new Array(512);
-      const GF_LOG = new Array(256);
-      let x = 1;
-      for (let i = 0; i < 255; i++) {
-        GF_EXP[i] = x;
-        GF_LOG[x] = i;
-        x <<= 1;
-        if (x & 0x100) x ^= 0x11D;
-      }
-      for (let i = 255; i < 512; i++) {
-        GF_EXP[i] = GF_EXP[i - 255];
-      }
-
-      function gfMul(a, b) {
-        if (a === 0 || b === 0) return 0;
-        return GF_EXP[GF_LOG[a] + GF_LOG[b]];
-      }
-
-      function rsGeneratorPoly(ecCount) {
-        let poly = [1];
-        for (let i = 0; i < ecCount; i++) {
-          const next = new Array(poly.length + 1).fill(0);
-          const factor = GF_EXP[i];
-          for (let j = 0; j < poly.length; j++) {
-            next[j] ^= poly[j];
-            next[j + 1] ^= gfMul(poly[j], factor);
-          }
-          poly = next;
-        }
-        return poly;
-      }
-
-      function rsComputeRemainder(dataBytes, ecCount) {
-        const gen = rsGeneratorPoly(ecCount);
-        const res = dataBytes.concat(new Array(ecCount).fill(0));
-        for (let i = 0; i < dataBytes.length; i++) {
-          const coef = res[i];
-          if (coef !== 0) {
-            for (let j = 1; j < gen.length; j++) {
-              res[i + j] ^= gfMul(gen[j], coef);
-            }
-          }
-        }
-        return res.slice(dataBytes.length);
-      }
-
-      // Version table for ECC-L: [totalCodewords, [[numBlocks, dataCodewordsPerBlock], ...]]
-      const VERSION_TABLE_L = {
-        1:  [26,  [[1, 19]]],
-        2:  [44,  [[1, 34]]],
-        3:  [70,  [[1, 55]]],
-        4:  [100, [[1, 80]]],
-        5:  [134, [[1, 108]]],
-        6:  [172, [[2, 68]]],
-        7:  [196, [[2, 78]]],
-        8:  [242, [[2, 97]]],
-        9:  [292, [[2, 116]]],
-        10: [346, [[2, 68], [2, 69]]],
-        11: [404, [[4, 81]]],
-        12: [466, [[2, 92], [2, 93]]],
-        13: [532, [[4, 107]]],
-        14: [581, [[3, 115], [1, 116]]],
-        15: [655, [[5, 87], [1, 88]]]
-      };
-
-      const ALIGNMENT_POSITIONS = {
-        1: [],
-        2: [6, 18],
-        3: [6, 22],
-        4: [6, 26],
-        5: [6, 30],
-        6: [6, 34],
-        7: [6, 22, 38],
-        8: [6, 24, 42],
-        9: [6, 26, 46],
-        10: [6, 28, 50],
-        11: [6, 30, 54],
-        12: [6, 32, 58],
-        13: [6, 34, 62],
-        14: [6, 26, 46, 66],
-        15: [6, 26, 48, 70]
-      };
-
-      function encodeByteMode(text) {
-        const bytes = [];
-        for (let i = 0; i < text.length; i++) {
-          bytes.push(text.charCodeAt(i) & 0xFF);
-        }
-
-        let version = 1;
-        for (let v = 1; v <= 15; v++) {
-          const [totalCw, blocks] = VERSION_TABLE_L[v];
-          const dataCap = blocks.reduce((acc, [cnt, dcw]) => acc + cnt * dcw, 0);
-          const headerBits = v >= 10 ? 20 : 12; // 4-bit mode + (8 or 16)-bit length
-          if (headerBits + bytes.length * 8 <= dataCap * 8) {
-            version = v;
-            break;
-          }
-        }
-
-        const [totalCw, blockSpecs] = VERSION_TABLE_L[version];
-        const totalDataCw = blockSpecs.reduce((acc, [cnt, dcw]) => acc + cnt * dcw, 0);
-
-        const bits = [];
-        const pushBits = (val, len) => {
-          for (let i = len - 1; i >= 0; i--) {
-            bits.push((val >>> i) & 1);
-          }
-        };
-
-        // Mode 0100 (Byte)
-        pushBits(0b0100, 4);
-        pushBits(bytes.length, version >= 10 ? 16 : 8);
-        for (const b of bytes) pushBits(b, 8);
-
-        // Terminator up to 4 zeros
-        const capBits = totalDataCw * 8;
-        const termLen = Math.min(4, capBits - bits.length);
-        pushBits(0, termLen);
-
-        // Byte align
-        while (bits.length % 8 !== 0) bits.push(0);
-
-        // Convert to codewords & pad with 0xEC, 0x11
-        const dataCodewords = [];
-        for (let i = 0; i < bits.length; i += 8) {
-          let byteVal = 0;
-          for (let b = 0; b < 8; b++) byteVal = (byteVal << 1) | bits[i + b];
-          dataCodewords.push(byteVal);
-        }
-
-        const padBytes = [0xEC, 0x11];
-        let padIdx = 0;
-        while (dataCodewords.length < totalDataCw) {
-          dataCodewords.push(padBytes[padIdx % 2]);
-          padIdx++;
-        }
-
-        // Split into RS blocks
-        const dataBlocks = [];
-        const ecBlocks = [];
-        let offset = 0;
-        const totalBlockCount = blockSpecs.reduce((s, [c]) => s + c, 0);
-        const ecPerBlock = Math.floor((totalCw - totalDataCw) / totalBlockCount);
-
-        for (const [count, dcw] of blockSpecs) {
-          for (let b = 0; b < count; b++) {
-            const slice = dataCodewords.slice(offset, offset + dcw);
-            offset += dcw;
-            dataBlocks.push(slice);
-            ecBlocks.push(rsComputeRemainder(slice, ecPerBlock));
-          }
-        }
-
-        // Interleave data and EC codewords
-        const finalCodewords = [];
-        const maxDataLen = Math.max(...dataBlocks.map(b => b.length));
-        for (let i = 0; i < maxDataLen; i++) {
-          for (const blk of dataBlocks) {
-            if (i < blk.length) finalCodewords.push(blk[i]);
-          }
-        }
-        for (let i = 0; i < ecPerBlock; i++) {
-          for (const blk of ecBlocks) {
-            if (i < blk.length) finalCodewords.push(blk[i]);
-          }
-        }
-
-        return { version, codewords: finalCodewords };
-      }
-
-      function buildMatrix(text) {
-        const { version, codewords } = encodeByteMode(text);
-        const size = version * 4 + 17;
-        const modules = Array.from({ length: size }, () => new Array(size).fill(null));
-        const isFunction = Array.from({ length: size }, () => new Array(size).fill(false));
-
-        function setFunctionModule(r, c, dark) {
-          if (r < 0 || r >= size || c < 0 || c >= size) return;
-          modules[r][c] = dark ? 1 : 0;
-          isFunction[r][c] = true;
-        }
-
-        function drawFinder(topR, leftC) {
-          for (let dr = -1; dr <= 7; dr++) {
-            for (let dc = -1; dc <= 7; dc++) {
-              const r = topR + dr;
-              const c = leftC + dc;
-              if (r < 0 || r >= size || c < 0 || c >= size) continue;
-              const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
-              const isBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
-              const isCenter = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
-              setFunctionModule(r, c, inOuter && (isBorder || isCenter));
-            }
-          }
-        }
-
-        drawFinder(0, 0);
-        drawFinder(0, size - 7);
-        drawFinder(size - 7, 0);
-
-        // Alignment patterns
-        const alignPos = ALIGNMENT_POSITIONS[version] || [];
-        for (let i = 0; i < alignPos.length; i++) {
-          for (let j = 0; j < alignPos.length; j++) {
-            if (
-              (i === 0 && j === 0) ||
-              (i === 0 && j === alignPos.length - 1) ||
-              (i === alignPos.length - 1 && j === 0)
-            ) {
-              continue;
-            }
-            const cr = alignPos[i];
-            const cc = alignPos[j];
-            for (let dr = -2; dr <= 2; dr++) {
-              for (let dc = -2; dc <= 2; dc++) {
-                const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
-                setFunctionModule(cr + dr, cc + dc, dark);
-              }
-            }
-          }
-        }
-
-        // Timing patterns
-        for (let i = 8; i < size - 8; i++) {
-          if (!isFunction[6][i]) setFunctionModule(6, i, i % 2 === 0);
-          if (!isFunction[i][6]) setFunctionModule(i, 6, i % 2 === 0);
-        }
-
-        // Dark module & reserve format info
-        setFunctionModule(size - 8, 8, true);
-        for (let i = 0; i < 9; i++) {
-          if (!isFunction[8][i]) setFunctionModule(8, i, false);
-          if (!isFunction[i][8]) setFunctionModule(i, 8, false);
-        }
-        for (let i = 0; i < 8; i++) {
-          if (!isFunction[8][size - 1 - i]) setFunctionModule(8, size - 1 - i, false);
-          if (!isFunction[size - 1 - i][8]) setFunctionModule(size - 1 - i, 8, false);
-        }
-
-        // Reserve version info for version >= 7
-        if (version >= 7) {
-          for (let i = 0; i < 6; i++) {
-            for (let j = 0; j < 3; j++) {
-              setFunctionModule(i, size - 11 + j, false);
-              setFunctionModule(size - 11 + j, i, false);
-            }
-          }
-        }
-
-        // Place data bits in zig-zag
-        const allBits = [];
-        for (const cw of codewords) {
-          for (let b = 7; b >= 0; b--) allBits.push((cw >>> b) & 1);
-        }
-
-        let bitIdx = 0;
-        let upward = true;
-        for (let right = size - 1; right >= 1; right -= 2) {
-          if (right === 6) right = 5;
-          for (let vert = 0; vert < size; vert++) {
-            const r = upward ? size - 1 - vert : vert;
-            for (let dx = 0; dx < 2; dx++) {
-              const c = right - dx;
-              if (!isFunction[r][c]) {
-                const bit = bitIdx < allBits.length ? allBits[bitIdx++] : 0;
-                // Mask pattern 0: (r + c) % 2 === 0
-                const masked = ((r + c) % 2 === 0) ? (bit ^ 1) : bit;
-                modules[r][c] = masked;
-              }
-            }
-          }
-          upward = !upward;
-        }
-
-        // Format info for ECC-L (01) + Mask 0 (000) -> 15-bit BCH: 0x77C4
-        const formatBits = 0x77C4;
-        for (let i = 0; i <= 5; i++) setFunctionModule(8, i, ((formatBits >>> i) & 1) === 1);
-        setFunctionModule(8, 7, ((formatBits >>> 6) & 1) === 1);
-        setFunctionModule(8, 8, ((formatBits >>> 7) & 1) === 1);
-        setFunctionModule(7, 8, ((formatBits >>> 8) & 1) === 1);
-        for (let i = 9; i < 15; i++) setFunctionModule(14 - i, 8, ((formatBits >>> i) & 1) === 1);
-
-        for (let i = 0; i < 8; i++) setFunctionModule(size - 1 - i, 8, ((formatBits >>> i) & 1) === 1);
-        for (let i = 8; i < 15; i++) setFunctionModule(8, size - 15 + i, ((formatBits >>> i) & 1) === 1);
-
-        // Version info BCH for version >= 7
-        if (version >= 7) {
-          let rem = version;
-          for (let i = 0; i < 12; i++) {
-            rem = (rem << 1) ^ (((rem >>> 11) & 1) * 0x1F25);
-          }
-          const vBits = (version << 12) | rem;
-          for (let i = 0; i < 18; i++) {
-            const bit = ((vBits >>> i) & 1) === 1;
-            const a = Math.floor(i / 3);
-            const b = (i % 3) + size - 11;
-            setFunctionModule(a, b, bit);
-            setFunctionModule(b, a, bit);
-          }
-        }
-
-        return modules;
-      }
-
-      function renderToSvg(text) {
-        const matrix = buildMatrix(text);
-        const n = matrix.length;
-        const quiet = 3;
-        const total = n + quiet * 2;
-        let pathD = '';
-        for (let r = 0; r < n; r++) {
-          for (let c = 0; c < n; c++) {
-            if (matrix[r][c] === 1) {
-              pathD += `M${c + quiet},${r + quiet}h1v1h-1z`;
-            }
-          }
-        }
-        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${pathD}" fill="#050505"/></svg>`;
-      }
-
-      return { renderToSvg };
-    })();
-
-    const CACHED_MAVES_QR_SVG = OfflineQrEngine.renderToSvg(MAVES_FULL_QRIS_PAYLOAD);
-
-    function renderQrisTargetInContainer(container) {
-      if (!container) return;
-      container.innerHTML = CACHED_MAVES_QR_SVG;
+    function getFallbackQrSvg() {
+      return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <rect width="100" height="100" fill="#ffffff"/>
+        <rect x="8" y="8" width="26" height="26" fill="none" stroke="#000000" stroke-width="6"/>
+        <rect x="15" y="15" width="12" height="12" fill="#000000"/>
+        <rect x="66" y="8" width="26" height="26" fill="none" stroke="#000000" stroke-width="6"/>
+        <rect x="73" y="15" width="12" height="12" fill="#000000"/>
+        <rect x="8" y="66" width="26" height="26" fill="none" stroke="#000000" stroke-width="6"/>
+        <rect x="15" y="73" width="12" height="12" fill="#000000"/>
+        <rect x="42" y="10" width="6" height="14" fill="#000000"/>
+        <rect x="52" y="18" width="6" height="16" fill="#000000"/>
+        <rect x="42" y="42" width="16" height="16" fill="#000000"/>
+        <rect x="10" y="44" width="18" height="6" fill="#000000"/>
+        <rect x="68" y="44" width="22" height="6" fill="#000000"/>
+        <rect x="44" y="68" width="8" height="22" fill="#000000"/>
+        <rect x="64" y="66" width="12" height="12" fill="#000000"/>
+        <rect x="80" y="78" width="12" height="12" fill="#000000"/>
+      </svg>`;
     }
 
-    // =========================================================================
-    // 3. CREAMY ELECTRONIC TAP SFX & PENTATONIC ALERT CHIME + TTS
-    // =========================================================================
-    let audioCtx = null;
-    let isAudioUnlocked = false;
-
-    function getAudioContext() {
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (Ctx) audioCtx = new Ctx();
+    function renderQrInto(el) {
+      if (!el) return;
+      if (state.qrDataUrl) {
+        el.innerHTML = `<img src="${state.qrDataUrl}" alt="QRIS MAVE'S" />`;
+      } else {
+        el.innerHTML = getFallbackQrSvg();
       }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-      }
-      return audioCtx;
     }
 
-    // Attempt silent Web Audio / TTS initialization without displaying any overlay prompt
-    function trySilentAudioInit() {
+    function detectRoute() {
+      const full = (window.location.search + ' ' + window.location.hash + ' ' + window.location.pathname).toLowerCase();
+      if (full.includes('view=tip') || full.includes('/tip')) return 'tip';
+      if (full.includes('view=admin') || full.includes('/admin') || full.includes('command')) return 'admin';
+      return 'overlay';
+    }
+
+    function detectOverlayFilter() {
+      const full = (window.location.search + ' ' + window.location.hash + ' ' + window.location.pathname).toLowerCase();
+      if (full.includes('overlay=alert') || full.includes('/alert')) return 'alert';
+      if (full.includes('overlay=milestone') || full.includes('/milestone')) return 'milestone';
+      if (full.includes('overlay=top10') || full.includes('/top10')) return 'top10';
+      if (full.includes('overlay=qr') || full.includes('/qr')) return 'qr';
+      return 'all';
+    }
+
+    function isEmbeddedBrowserSource() {
+      const ua = navigator.userAgent || '';
+      return /OBS|TikTok|Electron|Streamlabs|XSplit|CEF/i.test(ua);
+    }
+
+    function switchView(target) {
+      const overlayRoot = document.getElementById('overlay-root');
+      const tipPage = document.getElementById('tip-page');
+      const adminPage = document.getElementById('admin-page');
+      const cornerBtn = document.getElementById('browser-corner-trigger');
+
+      overlayRoot.classList.add('hidden');
+      tipPage.classList.add('hidden');
+      adminPage.classList.add('hidden');
+      cornerBtn.classList.add('hidden');
+
+      if (target === 'tip') {
+        document.body.className = 'mode-page';
+        tipPage.classList.remove('hidden');
+        renderQrInto(document.getElementById('viewer-qr-frame'));
+      } else if (target === 'admin') {
+        document.body.className = 'mode-page';
+        adminPage.classList.remove('hidden');
+        syncAdminInputs();
+        renderPendingQueue();
+      } else {
+        document.body.className = 'mode-overlay';
+        overlayRoot.classList.remove('hidden');
+        applyOverlayFilter();
+        renderOverlayWidgets();
+        if (!isEmbeddedBrowserSource()) {
+          cornerBtn.classList.remove('hidden');
+        }
+      }
+    }
+
+    function applyOverlayFilter() {
+      const filter = detectOverlayFilter();
+      const wTop10 = document.getElementById('widget-top10');
+      const wMs = document.getElementById('widget-milestone');
+      const wQr = document.getElementById('widget-qr');
+
+      wTop10.classList.toggle('hidden', filter !== 'all' && filter !== 'top10');
+      wMs.classList.toggle('hidden', filter !== 'all' && filter !== 'milestone');
+      wQr.classList.toggle('hidden', filter !== 'all' && filter !== 'qr');
+    }
+
+    function renderOverlayWidgets() {
+      const entries = Object.entries(state.supporters || {})
+        .map(([name, total]) => ({ name, total: Number(total) || 0 }))
+        .filter(x => x.total > 0)
+        .sort((a, b) => b.total - a.total)
+        .slice(0, 10);
+
+      document.getElementById('top10-count').textContent = entries.length;
+      const listEl = document.getElementById('top10-list');
+      if (entries.length === 0) {
+        listEl.innerHTML = `<li class="ov-empty">BELUM ADA TIP MASUK</li>`;
+      } else {
+        listEl.innerHTML = entries.map((item, idx) => `
+          <li class="top10-item">
+            <div style="display:flex; align-items:center; min-width:0;">
+              <span class="top10-rank ${idx > 0 ? 'sub' : ''}">#${idx + 1}</span>
+              <span class="top10-name">${escapeHtml(item.name)}</span>
+            </div>
+            <span class="top10-val">${formatIDR(item.total)}</span>
+          </li>
+        `).join('');
+      }
+
+      const target = Math.max(1, Number(state.msTarget) || 500000);
+      const current = Math.max(0, Number(state.msCurrent) || 0);
+      const pct = Math.min(100, Math.round((current / target) * 100));
+
+      document.getElementById('ms-title').textContent = state.msTitle || 'TARGET STREAM HARI INI';
+      document.getElementById('ms-current').textContent = formatIDR(current);
+      document.getElementById('ms-target').textContent = '/ ' + formatIDR(target);
+      document.getElementById('ms-percent').textContent = pct + '%';
+      document.getElementById('ms-fill').style.width = pct + '%';
+
+      renderQrInto(document.getElementById('ov-qr-frame'));
+
+      if (state.lastAlert && state.lastAlert.id && state.lastAlert.id !== lastPlayedAlertId) {
+        lastPlayedAlertId = state.lastAlert.id;
+        triggerAlertVisualAndSound(state.lastAlert);
+      }
+    }
+
+    function triggerAlertVisualAndSound(alertObj) {
+      const card = document.getElementById('alert-card');
+      document.getElementById('alert-sender').textContent = alertObj.name || 'SUPPORTER';
+      document.getElementById('alert-amount').textContent = formatIDR(alertObj.amount);
+      document.getElementById('alert-message').textContent = alertObj.message || '';
+
+      card.classList.add('active');
+      playCreamyChime();
+      speakIndonesian(`${alertObj.name} mengirim ${alertObj.amount} rupiah. ${alertObj.message || ''}`);
+
+      clearTimeout(alertHideTimer);
+      alertHideTimer = setTimeout(() => {
+        card.classList.remove('active');
+      }, 6500);
+    }
+
+    function playCreamyChime() {
       try {
-        const ctx = getAudioContext();
-        if (ctx && ctx.state === 'running') {
-          isAudioUnlocked = true;
-        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.08);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + i * 0.08 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.08 + 0.42);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.08);
+          osc.stop(ctx.currentTime + i * 0.08 + 0.45);
+        });
       } catch (e) {}
     }
 
-    function playCreamyTapSfx(variant = 'default') {
+    function speakIndonesian(text) {
       try {
-        const ctx = getAudioContext();
-// ... existing code ... -->
-    function unlockBrowserAudio(e) {
-      if (e) e.stopPropagation();
-      isAudioUnlocked = true;
-      getAudioContext();
-      playCreamyTapSfx('primary');
-      if ('speechSynthesis' in window) {
-        try {
-          const silentUtter = new SpeechSynthesisUtterance('');
-          silentUtter.volume = 0;
-          window.speechSynthesis.speak(silentUtter);
-        } catch (err) {}
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'id-ID';
+        utter.rate = 1.0;
+        utter.pitch = 1.02;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tip-amount').value = btn.dataset.amt;
+      });
+    });
+
+    function submitViewerTip() {
+      const name = (document.getElementById('tip-name').value || '').trim() || 'Anonim';
+      const amount = Math.max(1000, Number(document.getElementById('tip-amount').value) || 10000);
+      const message = (document.getElementById('tip-msg').value || '').trim();
+
+      state.pending.unshift({
+        id: 'tip_' + Date.now(),
+        name,
+        amount,
+        message,
+        createdAt: new Date().toLocaleTimeString('id-ID')
+      });
+      saveState();
+
+      const box = document.getElementById('viewer-qris-box');
+      box.classList.remove('hidden');
+      renderQrInto(document.getElementById('viewer-qr-frame'));
+      document.getElementById('viewer-qris-summary').textContent = `${name} • ${formatIDR(amount)}`;
+    }
+
+    function openAdminGate() {
+      switchView('admin');
+    }
+
+    function verifyAdminPin() {
+      const val = document.getElementById('admin-pin-input').value.trim();
+      if (val === ADMIN_PIN) {
+        document.getElementById('admin-lock').classList.add('hidden');
+        document.getElementById('admin-controls').classList.remove('hidden');
+        document.getElementById('pin-error').classList.add('hidden');
+        syncAdminInputs();
+        renderPendingQueue();
+      } else {
+        document.getElementById('pin-error').classList.remove('hidden');
       }
     }
 
-    // Global button tap listener for tactile creamy SFX
-// ... existing code ... -->
-    function parseParamFromRaw(rawStr, key) {
-      if (!rawStr) return null;
-      const cleaned = rawStr.replace(/^[?#]+/, '');
-      if (!cleaned) return null;
-      const params = new URLSearchParams(cleaned);
-      if (params.has(key)) return params.get(key);
-      const parts = cleaned.split('&');
-      for (const p of parts) {
-        const eqIdx = p.indexOf('=');
-        if (eqIdx === -1) continue;
-        const k = p.slice(0, eqIdx);
-        const v = p.slice(eqIdx + 1);
-        if (k === key) return decodeURIComponent(v);
-      }
-      return null;
+    function syncAdminInputs() {
+      document.getElementById('cfg-ms-title').value = state.msTitle || '';
+      document.getElementById('cfg-ms-current').value = state.msCurrent || 0;
+      document.getElementById('cfg-ms-target').value = state.msTarget || 500000;
     }
 
-    function getRouteParams() {
-      const search = window.location.search || '';
-      const hash = window.location.hash || '';
-      const overlay = parseParamFromRaw(search, 'overlay') || parseParamFromRaw(hash, 'overlay');
-      const view = parseParamFromRaw(search, 'view') || parseParamFromRaw(hash, 'view') || 'tip';
-      const encodedState = parseParamFromRaw(search, 'state') || parseParamFromRaw(hash, 'state') || parseParamFromRaw(search, 'd') || parseParamFromRaw(hash, 'd');
-      return { overlay, view, encodedState };
+    function applyDonationAndAlert(name, amount, message) {
+      const cleanName = (name || 'SUPPORTER').trim();
+      const cleanAmt = Math.max(0, Number(amount) || 0);
+
+      state.supporters[cleanName] = (Number(state.supporters[cleanName]) || 0) + cleanAmt;
+      state.msCurrent = (Number(state.msCurrent) || 0) + cleanAmt;
+      state.lastAlert = {
+        id: 'alert_' + Date.now(),
+        name: cleanName,
+        amount: cleanAmt,
+        message: (message || '').trim()
+      };
+      saveState();
+      syncAdminInputs();
     }
 
-    function encodeCompactStateForUrl(st) {
-      try {
-        const payload = {
-          streamerName: st.streamerName,
-          merchantName: st.merchantName,
-          ttsEnabled: !!st.ttsEnabled,
-          ttsVoiceURI: st.ttsVoiceURI || '',
-          milestone: st.milestone,
-          overlayConfig: st.overlayConfig,
-          donations: (st.donations || []).slice(0, 30),
-          latestAlertEvent: st.latestAlertEvent || null
-        };
-        const jsonStr = JSON.stringify(payload);
-        const bytes = new TextEncoder().encode(jsonStr);
-        let bin = '';
-        for (let i = 0; i < bytes.length; i++) {
-          bin += String.fromCharCode(bytes[i]);
-        }
-        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      } catch (e) {
-        return '';
-      }
+    function fireManualAlert() {
+      const name = document.getElementById('manual-name').value;
+      const amount = document.getElementById('manual-amount').value;
+      const msg = document.getElementById('manual-msg').value;
+      applyDonationAndAlert(name, amount, msg);
+      document.getElementById('sync-status').textContent = 'Alert dikirim & state diperbarui.';
     }
 
-    function decodeCompactStateFromUrl(encoded) {
-      if (!encoded) return null;
-      try {
-        let b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
-        while (b64.length % 4) b64 += '=';
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) {
-          bytes[i] = bin.charCodeAt(i);
-        }
-        const jsonStr = new TextDecoder().decode(bytes);
-        const parsed = JSON.parse(jsonStr);
-        if (!parsed || typeof parsed !== 'object') return null;
-        return {
-          ...structuredClone(DEFAULT_STATE),
-          ...parsed,
-          milestone: { ...DEFAULT_STATE.milestone, ...(parsed.milestone || {}) },
-          overlayConfig: { ...DEFAULT_STATE.overlayConfig, ...(parsed.overlayConfig || {}) },
-          donations: Array.isArray(parsed.donations) ? parsed.donations : [],
-          pendingQueue: Array.isArray(parsed.pendingQueue) ? parsed.pendingQueue : []
-        };
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function buildEndpointUrl(paramKey, paramVal, includeState = false) {
-      const base = getBaseCleanUrl();
-      const stateToken = includeState ? encodeCompactStateForUrl(state) : '';
-      if (isSandboxOrigin() || base.startsWith('file:')) {
-        return stateToken
-          ? `${base}#${paramKey}=${paramVal}&state=${stateToken}`
-          : `${base}#${paramKey}=${paramVal}`;
-      }
-      return stateToken
-        ? `${base}?${paramKey}=${paramVal}#state=${stateToken}`
-        : `${base}?${paramKey}=${paramVal}`;
-    }
-
-    function applyCurrentRoute() {
-      const { overlay, view, encodedState } = getRouteParams();
-
-      if (encodedState) {
-        const urlState = decodeCompactStateFromUrl(encodedState);
-        if (urlState) {
-          handleIncomingExternalState(urlState);
-        }
-      }
-
-      const topbar = document.getElementById('app-topbar');
-// ... existing code ... -->
-        topbar.classList.add('hidden');
-        viewTip.classList.add('hidden');
-        viewAdmin.classList.add('hidden');
-        viewOverlay.classList.remove('hidden');
-        trySilentAudioInit();
-        mountOrUpdateOverlayStage('overlay-stage', overlay);
+    function renderPendingQueue() {
+      const container = document.getElementById('pending-list');
+      if (!state.pending || state.pending.length === 0) {
+        container.innerHTML = `<div class="ov-empty" style="text-align:left;">Belum ada tip menunggu konfirmasi.</div>`;
         return;
       }
-// ... existing code ... -->
-    // Boot Application
-    window.addEventListener('DOMContentLoaded', () => {
-      initNavigationListeners();
-      trySilentAudioInit();
-      applyCurrentRoute();
+      container.innerHTML = state.pending.map(item => `
+        <div class="queue-card">
+          <div>
+            <div style="font-weight:700; font-size:13px;">${escapeHtml(item.name)} — ${formatIDR(item.amount)}</div>
+            <div style="font-size:12px; color:#a3a3a3; margin-top:2px;">${escapeHtml(item.message || '(Tanpa pesan)')}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn-primary" style="padding:7px 10px; width:auto;" onclick="approvePending('${item.id}')">APPROVE</button>
+            <button type="button" class="btn-secondary" style="padding:7px 10px;" onclick="rejectPending('${item.id}')">HAPUS</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function approvePending(id) {
+      const idx = state.pending.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const item = state.pending.splice(idx, 1)[0];
+      applyDonationAndAlert(item.name, item.amount, item.message);
+      renderPendingQueue();
+    }
+
+    function rejectPending(id) {
+      state.pending = state.pending.filter(x => x.id !== id);
+      saveState();
+      renderPendingQueue();
+    }
+
+    document.getElementById('cfg-qr-file').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.qrDataUrl = reader.result;
+        saveState();
+        document.getElementById('sync-status').textContent = 'Gambar QRIS diperbarui.';
+      };
+      reader.readAsDataURL(file);
     });
+
+    function saveSettings() {
+      state.msTitle = document.getElementById('cfg-ms-title').value.trim() || 'TARGET STREAM HARI INI';
+      state.msCurrent = Math.max(0, Number(document.getElementById('cfg-ms-current').value) || 0);
+      state.msTarget = Math.max(1, Number(document.getElementById('cfg-ms-target').value) || 500000);
+      saveState();
+      document.getElementById('sync-status').textContent = 'Pengaturan milestone disimpan.';
+    }
+
+    function resetLeaderboard() {
+      state.supporters = {};
+      state.msCurrent = 0;
+      state.lastAlert = null;
+      saveState();
+      syncAdminInputs();
+      document.getElementById('sync-status').textContent = 'Leaderboard & progress di-reset.';
+    }
+
+    function copySyncUrl() {
+      const compactState = Object.assign({}, state, { qrDataUrl: '' });
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(compactState))));
+      const base = window.location.origin + window.location.pathname;
+      const url = `${base}#state=${encoded}`;
+      navigator.clipboard.writeText(url).then(() => {
+        document.getElementById('sync-status').textContent = 'Sync URL disalin ke clipboard.';
+      }).catch(() => {
+        document.getElementById('sync-status').textContent = url;
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    if (bc) {
+      bc.onmessage = (ev) => {
+        if (ev.data && ev.data.type === 'SYNC' && ev.data.state) {
+          state = Object.assign({}, DEFAULT_STATE, ev.data.state);
+          renderOverlayWidgets();
+          renderPendingQueue();
+        }
+      };
+    }
+
+    window.addEventListener('storage', (ev) => {
+      if (ev.key === STORAGE_KEY && ev.newValue) {
+        try {
+          state = Object.assign({}, DEFAULT_STATE, JSON.parse(ev.newValue));
+          renderOverlayWidgets();
+          renderPendingQueue();
+        } catch (e) {}
+      }
+    });
+
+    setInterval(() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const latest = Object.assign({}, DEFAULT_STATE, JSON.parse(raw));
+        const prevAlertId = state.lastAlert && state.lastAlert.id;
+        const nextAlertId = latest.lastAlert && latest.lastAlert.id;
+        if (
+          prevAlertId !== nextAlertId ||
+          state.msCurrent !== latest.msCurrent ||
+          state.msTarget !== latest.msTarget ||
+          JSON.stringify(state.supporters) !== JSON.stringify(latest.supporters)
+        ) {
+          state = latest;
+          renderOverlayWidgets();
+        }
+      } catch (e) {}
+    }, 1000);
+
+    document.getElementById('browser-corner-trigger').addEventListener('click', () => {
+      switchView('admin');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'm') {
+        switchView('admin');
+      }
+    });
+
+    if (state.lastAlert && state.lastAlert.id) {
+      const hasStateParam = (window.location.hash + window.location.search).includes('state=');
+      if (!hasStateParam) {
+        lastPlayedAlertId = state.lastAlert.id;
+      }
+    }
+    switchView(detectRoute());
   </script>
 </body>
 </html>
